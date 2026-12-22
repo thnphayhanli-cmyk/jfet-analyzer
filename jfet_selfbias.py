@@ -4,13 +4,18 @@ Units (consistent, no conversion needed):
     IDSS [mA], VP [V], ID [mA], RS [kOhm], RD [kOhm], VDD [V]
     ID[mA] * R[kOhm] = V, so VGS = -ID*RS and VDS = VDD - ID*(RD+RS) work directly.
 """
-from jfet_transfer import validate, drain_current
+import math
+
+from jfet_transfer import validate, drain_current, shockley_current, _require_finite_real
 
 EPS = 1e-9
 
 
 def validate_circuit(vdd_v, rd_kohm, rs_kohm):
     """Input: VDD [V], RD [kOhm], RS [kOhm]. Output: None. Raises ValueError."""
+    _require_finite_real("VDD", vdd_v)
+    _require_finite_real("RD", rd_kohm)
+    _require_finite_real("RS", rs_kohm)
     if vdd_v <= 0:
         raise ValueError(f"VDD must be > 0 V (got {vdd_v})")
     if rd_kohm < 0:
@@ -25,16 +30,33 @@ def solve_self_bias(idss_ma, vp_v, rs_kohm):
     Substituting VGS = -ID*RS into ID = IDSS*(1 - VGS/VP)^2 gives the quadratic
         a*ID^2 + b*ID + c = 0,  a = IDSS*(RS/VP)^2, b = 2*IDSS*(RS/VP) - 1, c = IDSS
     Only the root with VP <= VGS <= 0 is returned (FR-03).
+    The smaller root is evaluated with the cancellation-free form 2c/(-b+sqrt(D));
+    for valid parameters b is negative, so the denominator is a sum of
+    positive magnitudes. The discriminant is evaluated as 1 - 4*IDSS*RS/VP,
+    which equals b^2 - 4ac for valid parameters but avoids subtracting two
+    nearly equal large terms when RS is very large.
     """
-    a = idss_ma * (rs_kohm / vp_v) ** 2
-    b = 2.0 * idss_ma * (rs_kohm / vp_v) - 1.0
-    c = idss_ma
-    disc = b * b - 4.0 * a * c
+    validate(idss_ma, vp_v)
+    rs_kohm = _require_finite_real("RS", rs_kohm)
+    if rs_kohm <= 0:
+        raise ValueError(f"RS must be > 0 kOhm for self-bias (got {rs_kohm})")
+    idss = float(idss_ma)
+    vp = float(vp_v)
+    rs = float(rs_kohm)
+    a = idss * (rs / vp) ** 2
+    b = 2.0 * idss * (rs / vp) - 1.0
+    c = idss
+    disc = 1.0 - 4.0 * idss * rs / vp
     if disc < 0:
         raise ValueError("no real operating point (discriminant < 0)")
-    for idq in ((-b + disc ** 0.5) / (2 * a), (-b - disc ** 0.5) / (2 * a)):
-        vgsq = -idq * rs_kohm
-        if vp_v - EPS <= vgsq <= EPS:          # physically valid root only
+    root_disc = math.sqrt(disc)
+    roots = (2.0 * c / (-b + root_disc), (-b + root_disc) / (2.0 * a))
+    for idq in roots:
+        vgsq = -idq * rs
+        if vp - EPS <= vgsq <= EPS and idq >= -EPS:
+            residual = abs(idq - shockley_current(idss, vp, vgsq))
+            if residual > 1e-7 * max(1.0, idss):
+                continue
             return idq, vgsq
     raise ValueError("no root inside VP <= VGS <= 0")
 
