@@ -1,0 +1,31 @@
+test_invalid_inputs (test_lab05.TestDrainCurrent.test_invalid_inputs) ... ok
+test_jfet_vgs_must_be_nonpositive (test_lab05.TestDrainCurrent.test_jfet_vgs_must_be_nonpositive) ... ok
+test_values (test_lab05.TestDrainCurrent.test_values) ... ok
+test_invalid_rs (test_lab05.TestSelfBias.test_invalid_rs) ... ok
+test_known_root (test_lab05.TestSelfBias.test_known_root) ... ok
+test_known_root_for_various_rs (test_lab05.TestSelfBias.test_known_root_for_various_rs) ... ok
+test_qpoint_saturation (test_lab05.TestSelfBias.test_qpoint_saturation) ... ok
+test_bad_n (test_lab05.TestTransferCurve.test_bad_n) ... ok
+test_shape_and_endpoints (test_lab05.TestTransferCurve.test_shape_and_endpoints) ... ok
+test_invalid_idss (test_lab05.TestValidate.test_invalid_idss) ... ok
+test_invalid_vp (test_lab05.TestValidate.test_invalid_vp) ... ok
+test_nonfinite_vp_negative_inf_rejected (test_lab05.TestValidate.test_nonfinite_vp_negative_inf_rejected) ... ok
+test_valid (test_lab05.TestValidate.test_valid) ... ok
+test_dmosfet_fixed_below_vp (test_lab06.TestCutoff.test_dmosfet_fixed_below_vp) ... ok
+test_emosfet_fixed_below_threshold (test_lab06.TestCutoff.test_emosfet_fixed_below_threshold) ... ok
+test_jfet_fixed_vgs_positive_rejected (test_lab06.TestCutoff.test_jfet_fixed_vgs_positive_rejected) ... ok
+test_allowed_pairs (test_lab06.TestEE01toEE09.test_allowed_pairs) ... ok
+test_reference_cases (test_lab06.TestEE01toEE09.test_reference_cases) ... ok
+test_bool_idss (test_lab06.TestInvalidInputs.test_bool_idss) ... ok
+test_extra_param (test_lab06.TestInvalidInputs.test_extra_param) ... ok
+test_invalid_vdd (test_lab06.TestInvalidInputs.test_invalid_vdd) ... ok
+test_missing_rs (test_lab06.TestInvalidInputs.test_missing_rs) ... ok
+test_nan_idss (test_lab06.TestInvalidInputs.test_nan_idss) ... ok
+test_unknown_device (test_lab06.TestInvalidInputs.test_unknown_device) ... ok
+test_unsupported_pair (test_lab06.TestInvalidInputs.test_unsupported_pair) ... ok
+test_ee02_low_vdd (test_lab06.TestOutOfSaturation.test_ee02_low_vdd) ... ok
+
+----------------------------------------------------------------------
+Ran 26 tests in 0.120s
+
+OK

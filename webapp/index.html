@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab 06 — FET Q-Point Analyzer</title>
+<style>
+:root { --ink:#0f172a; --mut:#475569; --line:#cbd5e1; --bg:#f8fafc; }
+body { margin:0; font-family:"Segoe UI", Arial, sans-serif; color:var(--ink); background:#eef2f7; }
+header { background:#0f172a; color:#fff; padding:18px 28px; }
+header h1 { margin:0 0 4px; font-size:22px; }
+header p { margin:0; color:#cbd5e1; font-size:13px; }
+main { max-width:1280px; margin:0 auto; padding:20px 16px 60px; }
+.controls { background:#fff; border:1px solid var(--line); border-radius:10px; padding:16px 18px; margin-bottom:16px; }
+.controls h2 { margin:0 0 10px; font-size:16px; }
+.controls .row { display:flex; flex-wrap:wrap; gap:14px; align-items:center; margin-bottom:12px; }
+.controls label { font-size:12px; color:var(--mut); display:block; margin-bottom:3px; }
+.controls select, .controls input { padding:6px 8px; border:1px solid var(--line); border-radius:6px; font-size:13px; }
+.controls select { min-width:150px; }
+.controls input[type=number] { width:90px; }
+.controls .spacer { flex:1; }
+.controls button { padding:8px 18px; background:#1d4ed8; color:#fff; border:0; border-radius:6px; font-size:14px; cursor:pointer; }
+.controls button:disabled { background:#94a3b8; cursor:not-allowed; }
+.output { background:#fff; border:1px solid var(--line); border-radius:10px; padding:16px 18px; margin-bottom:16px; display:none; }
+.output h2 { margin:0 0 10px; font-size:16px; }
+table { border-collapse:collapse; width:100%; font-size:13px; }
+th, td { border:1px solid var(--line); padding:6px 10px; text-align:left; }
+th { background:#f1f5f9; }
+td { font-family:Consolas, monospace; }
+.status { display:inline-block; padding:3px 10px; border-radius:20px; font-size:12px; font-weight:700; }
+.status.ok { background:#dcfce7; color:#166534; }
+.status.warn { background:#fef9c3; color:#854d0e; }
+.status.err { background:#fee2e2; color:#991b1b; }
+pre, .explain { background:#f8fafc; border:1px solid var(--line); border-radius:8px; padding:10px 14px; font-size:12.5px; white-space:pre-wrap; }
+.explain li { margin:4px 0; }
+.divider { border-top:1px solid var(--line); margin:14px 0; }
+.chart-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(640px,100%),1fr)); gap:16px; }
+.chart-grid > div { border:1px solid var(--line); border-radius:8px; padding:8px; background:#fff; }
+.chart-grid h4 { margin:2px 4px 8px; font-size:13.5px; }
+.schematic { overflow:auto; }
+svg { display:block; width:100%; max-width:100%; height:auto; }
+footer { text-align:center; color:#64748b; font-size:12px; padding:10px; }
+@media (max-width:700px) {
+  header { padding:14px 16px; }
+  header h1 { font-size:18px; }
+  main { padding:12px 8px 40px; }
+  .controls, .output { padding:12px 10px; }
+  .controls select { min-width:120px; }
+  table { font-size:12px; }
+  th, td { padding:4px 6px; }
+}
+</style>
+</head>
+<body>
+<header>
+<h1>Lab 06 — FET Q-Point Analyzer</h1>
+<p>Web UI for the three N-channel FET families and the required bias circuits (EE01–EE09).</p>
+</header>
+<main>
+<section class="controls">
+<h2>Controls</h2>
+<div class="row">
+<label>Device
+<select id="device"></select></label>
+<label>Bias method
+<select id="bias"></select></label>
+<label>Example
+<select id="example">
+<option value="">— Select example —</option>
+<option value="EE01">EE01 JFET Fixed</option>
+<option value="EE02">EE02 JFET Self-Bias</option>
+<option value="EE03">EE03 JFET Voltage-Divider</option>
+<option value="EE04">EE04 D-MOSFET Fixed</option>
+<option value="EE05">EE05 D-MOSFET Self-Bias</option>
+<option value="EE06">EE06 D-MOSFET Voltage-Divider</option>
+<option value="EE07">EE07 E-MOSFET Fixed</option>
+<option value="EE08">EE08 E-MOSFET Voltage-Divider</option>
+<option value="EE09">EE09 E-MOSFET Drain-to-Gate Feedback</option>
+</select></label>
+<div class="spacer"></div>
+<button id="run" disabled>Run analysis</button>
+</div>
+<div id="params" class="row"></div>
+</section>
+<section class="output" id="output"></section>
+<footer>Lab 06 analysis engine: fetlab core. No external framework required.</footer>
+</main>
+<script>
+const EXAMPLES = {
+  "EE01": {dev:"jfet", bias:"fixed", params:{idss_ma:8, vp_v:-4, vdd_v:15, rd_kohm:2, vg_v:-2}},
+  "EE02": {dev:"jfet", bias:"self", params:{idss_ma:8, vp_v:-4, vdd_v:15, rd_kohm:2, rs_kohm:1}},
+  "EE03": {dev:"jfet", bias:"divider", params:{idss_ma:8, vp_v:-4, vdd_v:15, rd_kohm:1, rs_kohm:1, r1_kohm:400, r2_kohm:100}},
+  "EE04": {dev:"dmosfet", bias:"fixed", params:{idss_ma:8, vp_v:-4, vdd_v:15, rd_kohm:0.5, vg_v:1}},
+  "EE05": {dev:"dmosfet", bias:"self", params:{idss_ma:8, vp_v:-4, vdd_v:15, rd_kohm:2, rs_kohm:1}},
+  "EE06": {dev:"dmosfet", bias:"divider", params:{idss_ma:8, vp_v:-4, vdd_v:15, rd_kohm:0.5, rs_kohm:0.2, r1_kohm:400, r2_kohm:100}},
+  "EE07": {dev:"emosfet", bias:"fixed", params:{vt_v:2, k_ma_v2:1, vdd_v:15, rd_kohm:2, vg_v:4}},
+  "EE08": {dev:"emosfet", bias:"divider", params:{vt_v:2, k_ma_v2:0.5, vdd_v:15, rd_kohm:2, rs_kohm:0.5, r1_kohm:200, r2_kohm:100}},
+  "EE09": {dev:"emosfet", bias:"feedback", params:{vt_v:2, k_ma_v2:1, vdd_v:12, rd_kohm:2}}
+};
+const UNIT = {idss_ma:"mA", vp_v:"V", vt_v:"V", k_ma_v2:"mA/V^2", vdd_v:"V", rd_kohm:"kOhm", rs_kohm:"kOhm", r1_kohm:"kOhm", r2_kohm:"kOhm", vg_v:"V"};
+function $(id){ return document.getElementById(id); }
+async function init(){
+  const schema = await (await fetch("/api/schema")).json();
+  window.SCHEMA = schema;
+  const devSel = $("device"), biasSel = $("bias");
+  for (const dev of Object.keys(schema)) {
+    const opt = document.createElement("option"); opt.value=dev; opt.textContent=dev;
+    devSel.appendChild(opt);
+  }
+  devSel.addEventListener("change", function(){ rebuildBiasOptions(); buildParams(); });
+  biasSel.addEventListener("change", buildParams);
+  $("example").addEventListener("change", fillExample);
+  $("run").addEventListener("click", runAnalysis);
+  buildParams();
+  const q = new URLSearchParams(location.search);
+  if (q.has("case")) { $("example").value = q.get("case"); }
+  fillExample();
+  if (q.has("case")) { runAnalysis(); }
+}
+function rebuildBiasOptions(){
+  const devSel = $("device"), biasSel = $("bias");
+  if (!devSel.value) return;
+  const spec = window.SCHEMA[devSel.value];
+  const previous = biasSel.value;
+  biasSel.innerHTML="";
+  for (const b of (spec.biases||[])) {
+    const o = document.createElement("option"); o.value=b; o.textContent=b;
+    biasSel.appendChild(o);
+  }
+  const keep = (spec.biases||[]).includes(previous) ? previous : (spec.biases||[])[0];
+  biasSel.value = keep || "";
+}
+function buildParams(){
+  const paramsDiv = $("params");
+  paramsDiv.innerHTML="";
+  const devSel = $("device"), biasSel = $("bias");
+  if (!devSel.value) { $("run").disabled=true; return; }
+  const spec = window.SCHEMA[devSel.value];
+  if (!biasSel.value) { $("run").disabled=true; return; }
+  const fields = [];
+  for (const f of spec.device_params) fields.push(f);
+  for (const f of (spec.circuit_params[biasSel.value]||[])) fields.push(f);
+  for (const f of fields) {
+    const label = f.replace(/_/g," ") + " (" + (UNIT[f]||"") + ")";
+    const div = document.createElement("div");
+    div.innerHTML = "<label>" + label + "</label><input type='number' step='any' id='" + f + "'>";
+    paramsDiv.appendChild(div);
+  }
+  $("run").disabled=false;
+}
+function fillExample(){
+  const ex = $("example").value;
+  if (!ex) return;
+  const data = EXAMPLES[ex];
+  if (!data) return;
+  $("device").value = data.dev;
+  rebuildBiasOptions();
+  $("bias").value = data.bias;
+  buildParams();
+  for (const k in data.params) {
+    const inp = $(""+k);
+    if (inp) inp.value = data.params[k];
+  }
+}
+async function runAnalysis(){
+  const devSel = $("device"), biasSel = $("bias");
+  const dev = devSel.value, bias = biasSel.value;
+  if (!dev || !bias) { showError("Select device and bias."); return; }
+  const spec = window.SCHEMA[dev];
+  const params = {};
+  for (const f of spec.device_params) params[f]=parseFloat($(""+f).value);
+  for (const f of (spec.circuit_params[bias]||[])) params[f]=parseFloat($(""+f).value);
+  try {
+    const resp = await fetch("/api/analyze", {
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({device:dev, bias:bias, params})
+    });
+    const data = await resp.json();
+    if (!resp.ok) { showError(data.error || "Request failed"); return; }
+    renderResult(data.result);
+  } catch (e) { showError("Network error: " + e); }
+}
+function showError(msg){ const o=$("output"); o.style.display="block"; o.innerHTML="<p style='color:#b91c1c'>"+msg+"</p>"; }
+function statusClass(r){
+  if (!r.model_valid) return "warn";
+  if (r.status === "CUTOFF") return "ok";
+  return "ok";
+}
+function renderResult(r){
+  const o = $("output");
+  o.style.display="block";
+  let html = `
+  <h2>Result — ${r.device_label} / ${r.bias_label}</h2>
+  <table>
+  <tr><th>Quantity</th><th>Value</th></tr>
+  <tr><td>IDQ</td><td>${r.idq_ma} mA</td></tr>
+  <tr><td>VGSQ</td><td>${r.vgsq_v} V</td></tr>
+  <tr><td>VDSQ</td><td>${r.vdsq_v} V</td></tr>
+  <tr><td>VG</td><td>${r.vg_v} V</td></tr>
+  <tr><td>VS</td><td>${r.vs_v} V</td></tr>
+  <tr><td>VD</td><td>${r.vd_v} V</td></tr>
+  <tr><td>Region</td><td>${r.region}</td></tr>
+  <tr><td>Status</td><td><span class="status ${statusClass(r)}">${r.status_label}</span></td></tr>
+  </table>
+  `;
+  if (r.warning) html += `<p><strong>Warning:</strong> ${r.warning}</p>`;
+  html += `<div class="explain"><h3>Explanation</h3><ul>${r.explanation.map((x,i)=>"<li>"+x+"</li>").join("")}</ul></div>`;
+  html += `<div class="divider"></div><h3>Plots</h3><div class="chart-grid">`;
+  for (const p of r.visuals) {
+    html += `<div><h4>${p.title}</h4><div data-svg="${p.key}"></div></div>`;
+  }
+  html += `</div><div class="schematic"><h3>Schematic</h3><div data-svg="schematic"></div></div>`;
+  html += `<div class="divider"></div><h3>Equations and assumptions</h3>`;
+  html += `<p><strong>Device equation:</strong> ${r.equation}</p>`;
+  html += `<p><strong>Bias relation:</strong> ${r.bias_relation}</p>`;
+  html += `<ul>${r.notes.map((x,i)=>"<li>"+x+"</li>").join("")}</ul>`;
+  html += `<details><summary>Residuals</summary><pre>${JSON.stringify(r.residuals, indent=2)}</pre></details>`;
+  html += `<details><summary>Assumptions</summary><pre>${r.assumptions.join("\n")}</pre></details>`;
+  o.innerHTML = html;
+  document.querySelectorAll('[data-svg]').forEach(function(el){
+    const key = el.getAttribute("data-svg");
+    if (key === "schematic") { el.innerHTML = r.schematic_svg; }
+    else { const p = r.visuals.find(x=>x.key===key); if (p) el.innerHTML = p.svg; }
+  });
+  if (window.FOCUS_CHART) {
+    document.querySelectorAll('[data-svg]').forEach(function(el){
+      const key = el.getAttribute("data-svg");
+      if (key !== window.FOCUS_CHART) { el.style.display = "none"; }
+    });
+  }
+}
+window.FOCUS_CHART = new URLSearchParams(location.search).get("chart") || null;
+init();
+</script>
+</body>
+</html>

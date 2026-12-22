@@ -1,0 +1,7 @@
+OS: Windows (win32)
+Python: 3.12.7
+numpy: 2.5.2
+matplotlib: 3.11.1
+Pillow: present (not required by Lab 6 code)
+Web framework: none (stdlib http.server)
+Test framework: stdlib unittest

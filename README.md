@@ -1,14 +1,21 @@
-# N-Channel JFET DC Analyzer
+# N-Channel JFET DC Analyzer (Lab 5) + FET Q-Point Analyzer (Lab 6)
 
-A small Python tool for Engineering Electronics (Lab 5) that plots the
-**transfer characteristic** of an N-channel JFET and solves the **self-bias
-Q-point**, including a check that the circuit really is in the saturation region.
+A Python project for Engineering Electronics (Lab 5) that plots the
+**transfer characteristic** of an N-channel JFET and solves the
+**self-bias Q-point**, including a check that the circuit really is in the
+saturation region. Lab 6 extends this into a complete **FET Q-Point Analyzer**
+with the three N-channel FET families (JFET, D-MOSFET, E-MOSFET), the four
+taught bias circuits (Fixed, Self-Bias, Voltage-Divider, Drain-to-Gate
+Feedback), the required EE01–EE09 cases, a stdlib-only Web UI, and automated
+unit tests.
 
 **Author:** นายธนภัย หันลี — B6827526
 
 ## Overview
 
-The analyzer implements the Shockley square-law model
+### Lab 5 core (preserved)
+
+The core still implements the Shockley model
 
 ```
 ID = IDSS * (1 - VGS/VP)^2        for VP <= VGS <= 0
@@ -26,8 +33,35 @@ saturation: VDSQ >= VGSQ - VP
 
 Invalid or unphysical inputs (`VP >= 0`, `IDSS <= 0`, `VDD <= 0`, `RS <= 0`,
 `RD < 0`, `VGS > 0`) are rejected with an `ERROR` and **no plot is produced**.
-A legal circuit whose Q-point falls outside saturation produces a **`WARNING`**,
+A legal circuit whose Q-point falls outside saturation produces a **`WARNING**`,
 never a false success.
+
+### Lab 6 analyzer (new)
+
+The `fetlab` package adds:
+
+- Device models for the three N-channel FET families:
+  - JFET and D-MOSFET share the Shockley model; the D-MOSFET may operate at
+    positive VGS (positive VGS is rejected for the JFET).
+  - E-MOSFET uses the threshold square-law `ID = K*(VGS - VT)^2` with cutoff
+    for `VGS <= VT`.
+- Bias circuit models for Fixed Bias, Self-Bias, Voltage-Divider, and
+  Drain-to-Gate Feedback (feedback only for the E-MOSFET, as required).
+- Q-point solving with physical-root selection, node voltages
+  (`VG`, `VS`, `VD`), region classification
+  (SATURATION / CUTOFF / TRIODE-diagnostic / INVALID), warnings, and
+  residual checks.
+- SVG visualizations (transfer + bias line, DC drain load line, drain
+  characteristics with pinch-off boundary) and a circuit schematic,
+  generated without any plotting backend.
+- A stdlib-only Web UI (`webapp/server.py` + `webapp/index.html`) with no
+  external framework.
+
+The nine required cases are EE01 (JFET Fixed), EE02 (JFET Self-Bias),
+EE03 (JFET Voltage-Divider), EE04 (D-MOSFET Fixed), EE05 (D-MOSFET
+Self-Bias), EE06 (D-MOSFET Voltage-Divider), EE07 (E-MOSFET Fixed),
+EE08 (E-MOSFET Voltage-Divider), and EE09 (E-MOSFET Drain-to-Gate
+Feedback).
 
 ## File structure
 
@@ -43,31 +77,76 @@ jfet-analyzer/
 │                           solve_self_bias, solve_qpoint, report)
 ├── verify_cases.py         runs lab cases J1–J6 and prints PASS/FAIL
 ├── jfet_transfer.png       generated transfer-curve plot
+├── fetlab/                 Lab 6 core package (models, bias, validation, visuals)
+├── webapp/                 stdlib-only Web server + single-page UI
+├── tests/                  stdlib unittest suite (Lab 5 + Lab 6)
 └── README.md               this file
 ```
 
 ## Requirements and installation
 
-Python 3.9+ with NumPy and Matplotlib:
+Python 3.12 with NumPy and Matplotlib (needed by the Lab 5 core):
 
 ```
 python -m pip install numpy matplotlib
 ```
 
-Verified with Python 3.12.11, numpy 2.5.0, matplotlib 3.11.0.
+Verified with Python 3.12.7, numpy 2.5.2, matplotlib 3.11.1. The Lab 6
+analyzer itself uses only the Python standard library plus NumPy/Matplotlib
+from the Lab 5 core; the Web UI is served with `http.server` and no
+additional framework.
 
 ## Running
 
-All commands are run from the repository root:
+All commands are run from the repository root.
+
+### Lab 5 cases
 
 | Command | What it does |
 |---|---|
-| `python jfet_transfer.py` | plots ID (mA) vs VGS (V) for IDSS = 8 mA, VP = −4 V and saves `jfet_transfer.png` |
-| `python jfet_selfbias.py` | solves the self-bias Q-point for VDD = 15 V (saturated) and VDD = 6 V (warning) |
 | `python verify_cases.py` | runs lab cases J1–J6 and prints PASS/FAIL for each |
+| `python -m unittest discover -s tests -v` | runs the stdlib unittest suite (Lab 5 + Lab 6) |
+| `python jfet_transfer.py` | plots the transfer curve (also writes `jfet_transfer.png`) |
+| `python jfet_selfbias.py` | solves the self-bias Q-point for VDD = 15 V (saturated) and VDD = 6 V (warning) |
 
-`jfet_transfer.py` saves the figure instead of opening a window, so it finishes
-cleanly in a terminal. Add `plt.show()` if you prefer an interactive plot.
+`verify_cases.py` writes its plots to a temporary directory so the
+repository stays clean; the process exits with status 1 if any case fails.
+
+### Lab 6 Web UI
+
+Start the server:
+
+```
+python webapp/server.py --port 8000
+```
+
+Then open <http://127.0.0.1:8000> in a browser. The UI loads the input
+schema from the server, lets you pick a device (jfet, dmosfet, emosfet) and a
+bias method, and displays the computed Q-point, status, explanation,
+equations, three SVG charts (transfer + bias line, DC drain load line,
+drain characteristics with operating regions), and the circuit schematic.
+
+Example URLs:
+
+- Main interface: <http://127.0.0.1:8000>
+- EE01: <http://127.0.0.1:8000/?case=EE01>
+- EE01 transfer chart only: <http://127.0.0.1:8000/?case=EE01&chart=transfer>
+- EE02 load line only: <http://127.0.0.1:8000/?case=EE02&chart=loadline>
+- EE02 drain/operating-regions chart only: <http://127.0.0.1:8000/?case=EE02&chart=drain>
+
+### Lab 6 API (Python)
+
+```python
+from fetlab import analyze
+r = analyze("jfet", "self", {
+    "idss_ma": 8, "vp_v": -4, "vdd_v": 15, "rd_kohm": 2, "rs_kohm": 1
+})
+# r["idq_ma"], r["vgsq_v"], r["vdsq_v"], r["vg_v"], r["vs_v"], r["vd_v"],
+# r["status"], r["region"], r["model_valid"], r["visuals"], r["schematic_svg"]
+```
+
+Invalid device/bias combinations or invalid parameters raise
+`fetlab.validation.ValidationError` (a `ValueError` subclass).
 
 ## Sample input and output
 
@@ -162,6 +241,16 @@ Every function documents its units, and plot axes are labelled `VGS (V)` and
 
 ## Validation
 
+Run the stdlib unittest suite:
+
+```
+python -m unittest discover -s tests -v
+```
+
+It covers the Lab 5 J1–J6 behavior, the repaired input validation, and the
+nine Lab 6 EE cases (EE01–EE09) with independent reference values, cutoff
+and out-of-saturation behavior, and invalid-input rejection.
+
 See [`docs/validation.md`](docs/validation.md) for the full Step 7 report:
 input → expected → observed → PASS/FAIL for all lab cases J1–J6, plus
 step-by-step manual calculations for J3 (Shockley) and J4 (root selection and
@@ -169,6 +258,7 @@ saturation check). All cases pass.
 
 ## Out of scope
 
-No AC/small-signal analysis, no P-channel JFET, no MOSFET, no voltage-divider
-bias, no SPICE, and no web/GUI application — this is a command-line DC analyzer
-only.
+No AC/small-signal analysis, no P-channel JFET, no SPICE, and no
+single-framework requirement (the Web UI is stdlib-only). Lab 6 adds the
+three N-channel FET families, the taught bias circuits, and the EE01–EE09
+matrix.

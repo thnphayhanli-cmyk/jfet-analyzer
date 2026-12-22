@@ -1,0 +1,90 @@
+Lab 06 execution log (generated 2026-12-22T18:46:44)
+Working directory: C:\Users\B6827526\Projects\jfet-analyzer
+
+$ C:\Program Files\Python312\python.exe -B -X utf8 verify_cases.py
+J1  IDSS=8.0 mA, VP=-4.0 V, VGS=0.0 V
+    observed : ID = 8.0000 mA  (expected 8.0000 mA)
+    plot     : J1.png saved
+    verdict  : PASS
+J2  IDSS=8.0 mA, VP=-4.0 V, VGS=-4.0 V
+    observed : ID = 0.0000 mA  (expected 0.0000 mA)
+    plot     : J2.png saved
+    verdict  : PASS
+J3  IDSS=8.0 mA, VP=-4.0 V, VGS=-2.0 V
+    observed : ID = 2.0000 mA  (expected 2.0000 mA)
+    plot     : J3.png saved
+    verdict  : PASS
+J4  VDD=15.0 V, RD=2.0 kOhm, RS=1.0 kOhm, IDSS=8.0 mA, VP=-4.0 V
+    observed : IDQ = 2.0000 mA, VGSQ = -2.0000 V, VDSQ = 9.0000 V
+    check    : VDSQ >= VGSQ - VP  ->  9.0000 >= 2.0000 V
+    status   : [SATURATED]
+    verdict  : PASS
+J5  VDD=6.0 V, RD=2.0 kOhm, RS=1.0 kOhm, IDSS=8.0 mA, VP=-4.0 V
+    observed : IDQ = 2.0000 mA, VGSQ = -2.0000 V, VDSQ = 0.0000 V
+    check    : VDSQ >= VGSQ - VP  ->  0.0000 >= 2.0000 V
+    status   : [WARNING: Out of Saturation]
+    verdict  : PASS
+J6a  IDSS=8.0 mA, VP=4.0 V, VGS=0.0 V
+    observed : ERROR: VP must be < 0 V for N-channel (got 4.0)
+    plot     : not created
+    verdict  : PASS
+J6b  IDSS=8.0 mA, VP=-4.0 V, VGS=1.0 V
+    observed : ERROR: VGS must be <= 0 V (got 1.0)
+    plot     : not created
+    verdict  : PASS
+
+plot output dir: C:\Users\B6827526\AppData\Local\Temp\jfet_verify_1qwrw1eq
+summary: 7/7 passed
+[exit code 0]
+
+$ C:\Program Files\Python312\python.exe -B -X utf8 -m unittest discover -s tests -v
+test_invalid_inputs (test_lab05.TestDrainCurrent.test_invalid_inputs) ... ok
+test_jfet_vgs_must_be_nonpositive (test_lab05.TestDrainCurrent.test_jfet_vgs_must_be_nonpositive) ... ok
+test_values (test_lab05.TestDrainCurrent.test_values) ... ok
+test_invalid_rs (test_lab05.TestSelfBias.test_invalid_rs) ... ok
+test_known_root (test_lab05.TestSelfBias.test_known_root) ... ok
+test_known_root_for_various_rs (test_lab05.TestSelfBias.test_known_root_for_various_rs) ... ok
+test_qpoint_saturation (test_lab05.TestSelfBias.test_qpoint_saturation) ... ok
+test_bad_n (test_lab05.TestTransferCurve.test_bad_n) ... ok
+test_shape_and_endpoints (test_lab05.TestTransferCurve.test_shape_and_endpoints) ... ok
+test_invalid_idss (test_lab05.TestValidate.test_invalid_idss) ... ok
+test_invalid_vp (test_lab05.TestValidate.test_invalid_vp) ... ok
+test_nonfinite_vp_negative_inf_rejected (test_lab05.TestValidate.test_nonfinite_vp_negative_inf_rejected) ... ok
+test_valid (test_lab05.TestValidate.test_valid) ... ok
+test_dmosfet_fixed_below_vp (test_lab06.TestCutoff.test_dmosfet_fixed_below_vp) ... ok
+test_emosfet_fixed_below_threshold (test_lab06.TestCutoff.test_emosfet_fixed_below_threshold) ... ok
+test_jfet_fixed_vgs_positive_rejected (test_lab06.TestCutoff.test_jfet_fixed_vgs_positive_rejected) ... ok
+test_allowed_pairs (test_lab06.TestEE01toEE09.test_allowed_pairs) ... ok
+test_reference_cases (test_lab06.TestEE01toEE09.test_reference_cases) ... ok
+test_bool_idss (test_lab06.TestInvalidInputs.test_bool_idss) ... ok
+test_extra_param (test_lab06.TestInvalidInputs.test_extra_param) ... ok
+test_invalid_vdd (test_lab06.TestInvalidInputs.test_invalid_vdd) ... ok
+test_missing_rs (test_lab06.TestInvalidInputs.test_missing_rs) ... ok
+test_nan_idss (test_lab06.TestInvalidInputs.test_nan_idss) ... ok
+test_unknown_device (test_lab06.TestInvalidInputs.test_unknown_device) ... ok
+test_unsupported_pair (test_lab06.TestInvalidInputs.test_unsupported_pair) ... ok
+test_ee02_low_vdd (test_lab06.TestOutOfSaturation.test_ee02_low_vdd) ... ok
+
+----------------------------------------------------------------------
+Ran 26 tests in 0.103s
+
+OK
+[exit code 0]
+
+$ C:\Program Files\Python312\python.exe -B -X utf8 C:\Users\B6827526\AppData\Local\Temp\opencode\web_api_check.py
+EE04 12.5 1.0 8.75 SATURATED
+EE07 4.0 4.0 7.0 SATURATED
+[exit code 0]
+
+$ C:\Program Files\Python312\python.exe -B -X utf8 C:\Users\B6827526\AppData\Local\Temp\opencode\ee_check.py
+EE01 OK {"idq_ma": 2.0, "vgsq_v": -2.0, "vdsq_v": 11.0, "vg_v": -2.0, "vs_v": 0.0, "vd_v": 11.0} status= SATURATED
+EE02 OK {"idq_ma": 2.0, "vgsq_v": -2.0, "vdsq_v": 9.0, "vg_v": 0.0, "vs_v": 2.0, "vd_v": 11.0} status= SATURATED
+EE03 OK {"idq_ma": 4.127016653792583, "vgsq_v": -1.127016653792583, "vdsq_v": 6.745966692414833, "vg_v": 3.0, "vs_v": 4.127016653792583, "vd_v": 10.872983346207416} status= SATURATED
+EE04 OK {"idq_ma": 12.5, "vgsq_v": 1.0, "vdsq_v": 8.75, "vg_v": 1.0, "vs_v": 0.0, "vd_v": 8.75} status= SATURATED
+EE05 OK {"idq_ma": 2.0, "vgsq_v": -2.0, "vdsq_v": 9.0, "vg_v": 0.0, "vs_v": 2.0, "vd_v": 11.0} status= SATURATED
+EE06 OK {"idq_ma": 11.266028275955177, "vgsq_v": 0.7467943448089644, "vdsq_v": 7.113780206831375, "vg_v": 3.0, "vs_v": 2.2532056551910356, "vd_v": 9.36698586202241} status= SATURATED
+EE07 OK {"idq_ma": 4.0, "vgsq_v": 4.0, "vdsq_v": 7.0, "vg_v": 4.0, "vs_v": 0.0, "vd_v": 7.0} status= SATURATED
+EE08 OK {"idq_ma": 2.0, "vgsq_v": 4.0, "vdsq_v": 10.0, "vg_v": 5.0, "vs_v": 1.0, "vd_v": 11.0} status= SATURATED
+EE09 OK {"idq_ma": 4.0, "vgsq_v": 4.0, "vdsq_v": 4.0, "vg_v": 4.0, "vs_v": 0.0, "vd_v": 4.0} status= SATURATED
+[exit code 0]
+
